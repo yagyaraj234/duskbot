@@ -573,6 +573,7 @@ export interface AppState {
   botSettingsExpandAccordion: boolean;
   botSettingsSectionStored: boolean;
   botSettingsExpandRemembered: boolean;
+  botSettingsRequest: number;
   /** Counts requests to show a bot's computer: the bot panel lands on its Computer tab again even when already open. */
   computerTabRequest: number;
   computerStarts: Record<string, ComputerStart>;
@@ -1473,6 +1474,7 @@ export function reducer(state: AppState, received: Action): AppState { const act
         selectedId,
         settingsOpen: open,
         botSettingsSection: action.section ?? state.botSettingsSection,
+        botSettingsRequest: open && named ? (state.botSettingsRequest ?? 0) + 1 : state.botSettingsRequest,
         botSettingsExpandAccordion: open ? named || (freshOpen && state.botSettingsSectionStored) : false,
         botSettingsExpandRemembered: open ? !named && freshOpen && state.botSettingsSectionStored : false,
         botSettingsSectionStored: named || state.botSettingsSectionStored,
@@ -1895,6 +1897,7 @@ export const initialState: AppState = {
   botSettingsExpandAccordion: false,
   botSettingsSectionStored: false,
   botSettingsExpandRemembered: false,
+  botSettingsRequest: 0,
   computerTabRequest: 0,
   computerStarts: {},
   browserPart: null,

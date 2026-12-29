@@ -228,7 +228,11 @@ export function ModelPicker({
   label?: ReactNode;
   size?: "sm" | "md";
   /** A settings row (label left, model right, a chevron) whose menu the caller presents, in a sheet of its own. */
-  asRow?: { className: string; present: (menu: { open: boolean; close: () => void; content: ReactNode }) => ReactNode };
+  asRow?: {
+    className: string;
+    present: (menu: { open: boolean; close: () => void; content: ReactNode }) => ReactNode;
+    openRequest?: { nonce: number; consume: (nonce: number) => void };
+  };
   /** A contained picker whose place has no thinking control of its own: its menu sets the level too. */
   withThinking?: boolean;
 }) {
@@ -395,7 +399,7 @@ export function ModelPicker({
     setTimeout(focusSearch, 50);
   };
 
-  function openMenu() {
+  const openMenu = useCallback(() => {
     setChangedBotModel(false);
     setExpanded(new Set());
     setPlacement(null);
@@ -403,7 +407,16 @@ export function ModelPicker({
     setScope("bot");
     focusOnPlace.current = "";
     setOpen(true);
-  }
+  }, []);
+
+  const openRequest = asRow?.openRequest;
+  const openedRequest = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!openRequest || openedRequest.current === openRequest.nonce) return;
+    openedRequest.current = openRequest.nonce;
+    openMenu();
+    openRequest.consume(openRequest.nonce);
+  }, [openRequest, openMenu]);
 
   const profile = state.bots.find((candidate) => candidate.id === bot.id) ?? bot;
   const backup = useThreadBackup(profile, threadId);

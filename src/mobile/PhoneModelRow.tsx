@@ -1,5 +1,5 @@
 import { botAccentScope } from "@/lib/bot-accent";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { Check, ChevronRight } from "../icons";
 import { effortLabel, ModelPicker } from "@/components/ModelPicker";
 import { effortLevelsFor } from "@/components/model-picker-reasoning";
@@ -11,11 +11,14 @@ import { haptic } from "./haptics";
 import { SheetPush } from "./SheetPush";
 import { SettingsSection } from "./sheets/SettingsRow";
 
+export const PhoneModelOpenRequest = createContext<{ nonce: number; consume: (nonce: number) => void } | undefined>(undefined);
+
 const ROW = "mobile-row flex min-h-[52px] w-full items-center gap-3 rounded-[inherit] px-4 py-2 text-left text-ink";
 
 /** The bot's model as a phone settings row: Model on the left, the model on the right, and the picker pushed over the
  * bot's sheet. Under it, Thinking, when the model takes a thinking level. */
 export function PhoneModelRow({ bot }: { bot: Bot }) {
+  const openRequest = useContext(PhoneModelOpenRequest);
   return (
     <>
       <ModelPicker
@@ -26,6 +29,7 @@ export function PhoneModelRow({ bot }: { bot: Bot }) {
         label={<span className="block truncate text-[16px] font-medium text-ink">{t("botPanel.page.model")}</span>}
         asRow={{
           className: ROW,
+          openRequest,
           present: ({ open, close, content }) => (
             <SheetPush open={open} onClose={close} title={t("model.choose")} flush>
               <div {...botAccentScope(bot.color)} className="contents">{content}</div>
