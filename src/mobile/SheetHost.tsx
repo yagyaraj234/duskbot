@@ -4,7 +4,7 @@ import { useStore, type Action } from "@/state/store";
 import { BotSettingsDialog, RoomPanel } from "@/components/lazy-screens";
 import { t } from "@/lib/i18n";
 import { ModelRowSlot } from "@/components/bot-panel/model-row-slot";
-import { PhoneModelRow } from "./PhoneModelRow";
+import { PhoneModelOpenRequest, PhoneModelRow } from "./PhoneModelRow";
 import { Sheet } from "./Sheet";
 import type { MobileSheet, OpenSheet } from "./sheets";
 import { SHEET_PAGES } from "./sheets/registry";
@@ -50,6 +50,8 @@ function PanelSheet({ sheet, open, onClose }: { sheet: Extract<MobileSheet, { ki
   const bot = state.bots.find((b) => b.id === id);
   const group = bot ? undefined : state.groups.find((g) => g.id === id);
   const wasOpen = useRef(false);
+  const [consumedModelRequest, setConsumedModelRequest] = useState<number>();
+  const requestedModel = open && sheet.kind === "profile" && sheet.modelRequest !== consumedModelRequest ? sheet.modelRequest : undefined;
 
   useEffect(() => {
     if (!bot) return;
@@ -71,11 +73,13 @@ function PanelSheet({ sheet, open, onClose }: { sheet: Extract<MobileSheet, { ki
       actions={bar.share ? [{ key: "share", label: bar.share, symbol: "square.and.arrow.up", onPress: () => press("[data-panel-share]") }] : undefined}
     >
       <div ref={setRoot} className="contents">
-        <ModelRowSlot.Provider value={PhoneModelRow}>
-          <Suspense fallback={null}>
-            {bot ? <div {...botAccentScope(bot.color)} className="contents"><BotSettingsDialog key={`settings:${bot.id}`} bot={bot} /></div> : group ? <RoomPanel key={`room:${group.id}`} group={group} initialTab={sheet.kind === "computer" ? "computer" : "details"} /> : null}
-          </Suspense>
-        </ModelRowSlot.Provider>
+        <PhoneModelOpenRequest.Provider value={requestedModel === undefined ? undefined : { nonce: requestedModel, consume: setConsumedModelRequest }}>
+          <ModelRowSlot.Provider value={PhoneModelRow}>
+            <Suspense fallback={null}>
+              {bot ? <div {...botAccentScope(bot.color)} className="contents"><BotSettingsDialog key={`settings:${bot.id}`} bot={bot} /></div> : group ? <RoomPanel key={`room:${group.id}`} group={group} initialTab={sheet.kind === "computer" ? "computer" : "details"} /> : null}
+            </Suspense>
+          </ModelRowSlot.Provider>
+        </PhoneModelOpenRequest.Provider>
       </div>
     </Sheet>
   );

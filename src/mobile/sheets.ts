@@ -1,6 +1,6 @@
 /** Every sheet the phone shell can show. One at a time; a sheet's inner pages navigate inside it. */
 export type MobileSheet =
-  | { kind: "profile"; id: string }
+  | { kind: "profile"; id: string; modelRequest?: number }
   | { kind: "computer"; botId: string }
   | { kind: "settings"; page?: string }
   | { kind: "notifications" }

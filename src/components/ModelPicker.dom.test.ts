@@ -107,6 +107,38 @@ afterEach(() => {
   host.remove();
 });
 
+describe("a named open of the phone's Choose model page", () => {
+  it("opens once for each request and leaves model changes to the person", async () => {
+    const consume = vi.fn();
+    const renderRow = (nonce?: number) => flushSync(() => root.render(createElement(ModelPicker, {
+      bot: scout(), threadId: "thread-scout", contained: true,
+      asRow: {
+        className: "phone-row",
+        ...(nonce === undefined ? {} : { openRequest: { nonce, consume } }),
+        present: ({ open, close, content }) => open ? createElement("div", { "data-choose-page": "" },
+          createElement("button", { onClick: close, "data-close-choose": "" }, "Back"), content) : null,
+      },
+    })));
+    renderRow();
+    await settle();
+    expect(host.querySelector("[data-choose-page]")).toBeNull();
+    renderRow(1);
+    await settle();
+    expect(host.querySelector("[data-choose-page]")).not.toBeNull();
+    expect(consume.mock.calls).toEqual([[1]]);
+    flushSync(() => host.querySelector<HTMLButtonElement>("[data-close-choose]")!.click());
+    renderRow(1);
+    await settle();
+    expect(host.querySelector("[data-choose-page]")).toBeNull();
+    expect(consume.mock.calls).toEqual([[1]]);
+    renderRow(2);
+    await settle();
+    expect(host.querySelector("[data-choose-page]")).not.toBeNull();
+    expect(consume.mock.calls).toEqual([[1], [2]]);
+    expect(fixture.dispatch.mock.calls.some(([action]) => action?.type === "setModel")).toBe(false);
+  });
+});
+
 describe("choosing a model with the keyboard", () => {
   it("opens from the chip, starts on the current model, moves with the arrows and picks with Enter", async () => {
     fixture.instances = [{ ...claude(three), capabilities: {} }];

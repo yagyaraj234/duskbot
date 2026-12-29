@@ -53,6 +53,7 @@ import { ViewerHost } from "./viewers/ViewerHost";
 import { opensBrowserTakeoverDirectly, PhoneBrowserTakeover } from "./PhoneBrowserTakeover";
 import { usePlatform } from "./platform";
 import type { MobileSheet } from "./sheets";
+import { requestedPanelSheet } from "./panel-request";
 import { PanelDetailsTab } from "@/components/bot-panel/PanelShell";
 import { loadLimits } from "@/lib/limit-resets";
 
@@ -172,19 +173,18 @@ function Shell() {
     dispatch({ type: "toggleSettings", open: false });
   }, [state.signInFocus, dispatch, openBrowserTakeover]);
 
-  const lastComputerRequest = useRef(state.computerTabRequest);
+  const { botSettingsRequest, computerTabRequest, settingsOpen, selectedId, signInFocus, botSettingsSection, bots } = state;
+  const lastPanelRequests = useRef({ botSettingsRequest, computerTabRequest });
   useEffect(() => {
-    if (state.computerTabRequest === lastComputerRequest.current) return;
-    lastComputerRequest.current = state.computerTabRequest;
-    if (!state.settingsOpen) return;
-    if (state.signInFocus?.place === "browser" && (!state.signInFocus.consumed || lastBrowserSignIn.current === state.signInFocus.requestId)) return;
-    const targetId = (state.signInFocus && !state.signInFocus.consumed ? state.signInFocus.botId : null)
-      ?? state.selectedId
-      ?? shownChat.current;
-    if (!targetId) return;
-    setSheet((current) => (current?.kind === "computer" && current.botId === targetId ? current : { kind: "computer", botId: targetId }));
+    const requests = { botSettingsRequest, computerTabRequest };
+    const next = requestedPanelSheet(lastPanelRequests.current,
+      { ...requests, settingsOpen, selectedId, signInFocus, botSettingsSection, bots },
+      shownChat.current, lastBrowserSignIn.current);
+    lastPanelRequests.current = requests;
+    if (!next) return;
+    setSheet((current) => (next.kind === "computer" && current?.kind === "computer" && current.botId === next.botId ? current : next));
     setSheetOpen(true);
-  }, [state.computerTabRequest, state.settingsOpen, state.selectedId, state.signInFocus]);
+  }, [botSettingsRequest, computerTabRequest, settingsOpen, selectedId, signInFocus, botSettingsSection, bots]);
 
   // a shared card that opens the computer app's settings (connect an AI, add a key) has nothing to open on a phone: it
   // says where that lives instead of doing nothing
